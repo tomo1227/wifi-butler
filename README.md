@@ -30,6 +30,21 @@ make lint   # swift-format のルールを確認
 
 ローカルビルドは既定でアドホック署名です。継続して位置情報権限を使う場合は、安定したコード署名 ID を `make build SIGN_IDENTITY="…"` で指定してください。署名し直した際に macOS が権限を再確認することがあります。
 
+### Mac App Store 外での配布
+
+Apple Developer Program の **Developer ID Application** 証明書と秘密鍵をキーチェーンに用意します。署名 ID は `security find-identity -v -p codesigning` で確認できます。
+
+```sh
+xcrun notarytool store-credentials wifi-butler-notary \
+  --apple-id "<Apple Account>" --team-id "<Team ID>"
+make notarize SIGN_IDENTITY="Developer ID Application: <名前> (<Team ID>)" \
+  NOTARY_PROFILE=wifi-butler-notary
+```
+
+`store-credentials` がパスワードを求めたら、Apple Account のアプリ用パスワードを入力します。`make notarize` はリリースビルドを Hardened Runtime とセキュアタイムスタンプ付きで署名し、Apple の公証サービスに提出します。`Accepted` を確認したら、公証チケットをアプリに添付して検証し、配布用の `.build/WiFiButler.zip` を作成します。通常の `make build` のアプリは上書きしません。
+
+失敗時は配布 ZIP を更新しません。公証が却下された場合は、出力にある `id` を使って `xcrun notarytool log <id> --keychain-profile wifi-butler-notary` で理由を確認してください。
+
 ## 使い方
 
 1. WiFi Butler を起動します。Wi-Fi に接続済みならすぐに、未接続なら接続したときに、自動で監視を開始します。
